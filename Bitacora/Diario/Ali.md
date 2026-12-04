@@ -32,51 +32,8 @@
 
 </div>
 
-## Resumen
 
-<div align="center">
 
-<img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=500&size=15&duration=2800&pause=900&color=3A86FF&center=true&vCenter=true&width=620&height=30&lines=Seis+semanas+de+trabajo;Objetivo+%C2%B7+Avance+%C2%B7+Estado" alt="Seis semanas de trabajo"/>
-
-<table width="100%">
-<tr>
-<th align="center" width="20%">Semana</th>
-<th align="left" width="55%">Objetivo</th>
-<th align="center" width="25%">Estado</th>
-</tr>
-<tr>
-<td align="center"><a href="#semana-1"><img src="https://img.shields.io/badge/SEMANA_1-5865F2?style=for-the-badge" alt="Semana 1"/></a></td>
-<td align="left">Repartir los roles del equipo</td>
-<td align="center"><img src="https://img.shields.io/badge/CONSEGUIDO-2EA043?style=for-the-badge" alt="Conseguido"/></td>
-</tr>
-<tr>
-<td align="center"><a href="#semana-2"><img src="https://img.shields.io/badge/SEMANA_2-7B2CBF?style=for-the-badge" alt="Semana 2"/></a></td>
-<td align="left">Instalar Proxmox en el servidor</td>
-<td align="center"><img src="https://img.shields.io/badge/PARCIAL-D29922?style=for-the-badge" alt="Parcial"/></td>
-</tr>
-<tr>
-<td align="center"><a href="#semana-3"><img src="https://img.shields.io/badge/SEMANA_3-3A86FF?style=for-the-badge" alt="Semana 3"/></a></td>
-<td align="left">Comprobar el funcionamiento de los equipos cliente</td>
-<td align="center"><img src="https://img.shields.io/badge/PARCIAL-D29922?style=for-the-badge" alt="Parcial"/></td>
-</tr>
-<tr>
-<td align="center"><a href="#semana-4"><img src="https://img.shields.io/badge/SEMANA_4-5865F2?style=for-the-badge" alt="Semana 4"/></a></td>
-<td align="left">Documentar y entregar las prácticas</td>
-<td align="center"><img src="https://img.shields.io/badge/CONSEGUIDO-2EA043?style=for-the-badge" alt="Conseguido"/></td>
-</tr>
-<tr>
-<td align="center"><a href="#semana-5"><img src="https://img.shields.io/badge/SEMANA_5-7B2CBF?style=for-the-badge" alt="Semana 5"/></a></td>
-<td align="left">Documentar las prácticas</td>
-<td align="center"><img src="https://img.shields.io/badge/CONSEGUIDO-2EA043?style=for-the-badge" alt="Conseguido"/></td>
-</tr>
-<tr>
-<td align="center"><a href="#semana-6"><img src="https://img.shields.io/badge/SEMANA_6-3A86FF?style=for-the-badge" alt="Semana 6"/></a></td>
-<td align="left">Terminar y entregar el trabajo</td>
-<td align="center"><img src="https://img.shields.io/badge/PARCIAL-D29922?style=for-the-badge" alt="Parcial"/></td>
-</tr>
-</table>
-
-<img src="https://capsule-render.vercel.app/api?type=rect&color=0:5865F2,100:7B2CBF&height=3&animation=twinkling" width="100%" alt=""/>
 
 </div>
 
