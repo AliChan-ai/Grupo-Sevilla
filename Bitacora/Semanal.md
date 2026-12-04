@@ -166,6 +166,22 @@
 ## Semana 7: Examen 
 
 **Objetivo del grupo:** Hemos dedicado la mayoria de la clase en hacer el examen y despues en la hora de administracion de sistemas operativo
+
+
+
+## Semana 8: Hacer que todos los equipos accedan a internet
+
+**Objetivo del grupo:** Comprobar que cada equipo que tenemos sea capaç de comunicarse con el resto de nuestros equipos y que todos puedan acceder a internet.
+
+**Qué hemos conseguido:**
+
+- Comprobar que todos tienen la configuración de red correcta.
+
+- Comprobar que todos los eqipos se comuniquen entre sí.
+
+- Hacer que todos los equipos accedan a internet.
+
+**Qué no hemos conseguido y por qué:** Asigna mal las IPs, el servidor dhcp no otorga las IPs bien según VLANs, pero da correctamente la configuración dns
 <div align="center">
 
 <img src="https://capsule-render.vercel.app/api?type=waving&color=0:5865F2,100:7B2CBF&height=110&section=footer&animation=fadeIn" width="100%" alt=""/>
