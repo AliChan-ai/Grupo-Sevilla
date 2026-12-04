@@ -164,6 +164,17 @@
 
 **Qué no he conseguido y por qué:** .
 
+---
+## Semana 8
+
+**Objetivo:** Hacer y documentar la practica 5.
+
+**Qué he hecho:**  Hemos configurado las máquinas para que se conecten por Ethernet y he documentado un poco de la practica.
+
+**Qué he conseguido:** Que haya conexion entre las maquinas.
+
+**Qué no he conseguido y por qué:** No he podido terminar la práctica porque me faltan fotos.
+
 
 
 <div align="center">
