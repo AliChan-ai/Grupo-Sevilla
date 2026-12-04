@@ -25,9 +25,8 @@
 </tr>
 </table>
 
-<img src="https://img.shields.io/badge/SEMANAS_REGISTRADAS-6-5865F2?style=flat-square" alt="Semanas registradas: 6"/>
-<img src="https://img.shields.io/badge/CONSEGUIDAS-3-2EA043?style=flat-square" alt="Conseguidas: 3"/>
-<img src="https://img.shields.io/badge/PARCIALES-3-D29922?style=flat-square" alt="Parciales: 3"/>
+<img src="https://img.shields.io/badge/SEMANAS_REGISTRADAS-8-5865F2?style=flat-square" alt="Semanas registradas: 8"/>
+
 
 <img src="https://capsule-render.vercel.app/api?type=rect&color=0:5865F2,100:7B2CBF&height=3&animation=twinkling" width="100%" alt=""/>
 
