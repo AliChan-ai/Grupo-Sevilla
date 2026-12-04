@@ -151,6 +151,16 @@
 
 **Objetivo:** Hacer el examen.
 
+## Semana 8: Connectividad a internet
+
+**Objetivo:** Que todos los equipos accedan a internet
+
+**Qué he hecho:** Comprobación de la comunicación entre equipos para ver que no hay problemas de comunicación y poder seguir para con el objetivo de que los equipos accedan a internet.
+
+**Qué he conseguido:** Que funcione correctamente todos los equipos y sus configuraciones.
+
+**Qué no he conseguido y por qué:** He conseguido el objetivo que quería.
+
 
 
 
