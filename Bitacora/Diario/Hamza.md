@@ -171,6 +171,19 @@
 
 **Qué no he conseguido y por qué:** No he podido avanzar en otras tareas del proyecto, porque he dedicado todo el tiempo de clase a terminar la bitácora y realizar el examen.
 
+---
+
+## Semana 8
+
+**Objetivo:** Hacer captura de los pasos que pide en la practica y documentar la practica .
+
+**Qué he hecho:** He ido haciendo capturas de como se conectan los equipos entre si solucionar los poroblemas los archivos netplan que se hacian interferencia y despues comprobarq que si que se conectan y se hacen ping entre ellos haciendole foto a eso y a todo los siguientes hasta llegar a la configuracion del routerhaciendo que de ip segun la vlan y .
+
+**Qué he conseguido:** He mejorado la documentación y he añadido las imágenes necesarias.
+
+**Qué no he conseguido y por qué:** No he podido terminar la práctica actual, porque todavía no se ha completado en el servidor y por eso aún no puedo documentarla.
+
+
 <div align="center">
 
 <img src="https://capsule-render.vercel.app/api?type=waving&color=0:5865F2,100:7B2CBF&height=110&section=footer&animation=fadeIn" width="100%" alt=""/>
