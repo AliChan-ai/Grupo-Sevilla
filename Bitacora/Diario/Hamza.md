@@ -26,9 +26,9 @@
 </tr>
 </table>
 
-<img src="https://img.shields.io/badge/SEMANAS_REGISTRADAS-7-5865F2?style=flat-square" alt="Semanas registradas: 7"/>
+<img src="https://img.shields.io/badge/SEMANAS_REGISTRADAS-8-5865F2?style=flat-square" alt="Semanas registradas: 8"/>
 <img src="https://img.shields.io/badge/CONSEGUIDAS-4-2EA043?style=flat-square" alt="Conseguidas: 4"/>
-<img src="https://img.shields.io/badge/PARCIALES-3-D29922?style=flat-square" alt="Parciales: 3"/>
+<img src="https://img.shields.io/badge/PARCIALES-4-D29922?style=flat-square" alt="Parciales: 4"/>
 
 <img src="https://capsule-render.vercel.app/api?type=rect&color=0:5865F2,100:7B2CBF&height=3&animation=twinkling" width="100%" alt=""/>
 
@@ -38,7 +38,7 @@
 
 <div align="center">
 
-<img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=500&size=15&duration=2800&pause=900&color=3A86FF&center=true&vCenter=true&width=620&height=30&lines=Siete+semanas+de+trabajo;Objetivo+%C2%B7+Avance+%C2%B7+Estado" alt="Siete semanas de trabajo"/>
+<img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=500&size=15&duration=2800&pause=900&color=3A86FF&center=true&vCenter=true&width=620&height=30&lines=Ocho+semanas+de+trabajo;Objetivo+%C2%B7+Avance+%C2%B7+Estado" alt="Siete semanas de trabajo"/>
 
 <table width="100%">
 <tr>
@@ -81,7 +81,11 @@
 <td align="left">Terminar la documentación de la bitácora y realizar el examen</td>
 <td align="center"><img src="https://img.shields.io/badge/CONSEGUIDO-2EA043?style=for-the-badge" alt="Conseguido"/></td>
 </tr>
-</table>
+<tr>
+<td align="center"><a href="#semana-8"><img src="https://img.shields.io/badge/SEMANA_8-5865F2?style=for-the-badge" alt="Semana 8"/></a></td>
+<td align="left">Documentar la Práctica 5 y comprobar la conectividad</td>
+<td align="center"><img src="https://img.shields.io/badge/PARCIAL-D29922?style=for-the-badge" alt="Parcial"/></td>
+</tr></table>
 
 <img src="https://capsule-render.vercel.app/api?type=rect&color=0:5865F2,100:7B2CBF&height=3&animation=twinkling" width="100%" alt=""/>
 
@@ -175,17 +179,16 @@
 
 ## Semana 8
 
-**Objetivo:** Hacer captura de los pasos que pide en la practica y documentar la practica .
+**Objetivo:** Documentar los pasos de la Práctica 5 y comprobar la conexión entre los equipos, la salida a Internet y la asignación de direcciones IP según la VLAN.
 
-**Qué he hecho:** He ido haciendo capturas de como se conectan los equipos entre si solucionar los poroblemas los archivos netplan que se hacian interferencia y despues comprobarq que si que se conectan y se hacen ping entre ellos haciendole foto a eso y a todo los siguientes hasta llegar a la configuracion del routerhaciendo que de ip segun la vlan y .
+**Qué he hecho:** He tomado capturas de las conexiones y de las pruebas de conectividad entre los equipos. También he revisado y corregido un archivo de Netplan que interfería con las rutas de red de Ubuntu, he comprobado la comunicación mediante ping y he documentado la configuración del router y del servidor DHCP para asignar las IP según la VLAN.
 
-**Qué he conseguido:** He mejorado la documentación y he añadido las imágenes necesarias.
+**Qué he conseguido:** He avanzado en la documentación de la práctica y he añadido las imágenes de los pasos realizados. Además, he comprobado que los equipos se comunican y que la configuración de red permite asignar las IP correspondientes a cada VLAN.
 
-**Qué no he conseguido y por qué:** No he podido terminar la práctica actual, porque todavía no se ha completado en el servidor y por eso aún no puedo documentarla.
-
-
+**Qué no he conseguido y por qué:** No he podido terminar de documentar la práctica completa porque todavía queda una parte pendiente de completar en el servidor.
 <div align="center">
 
 <img src="https://capsule-render.vercel.app/api?type=waving&color=0:5865F2,100:7B2CBF&height=110&section=footer&animation=fadeIn" width="100%" alt=""/>
 
 </div>
+
