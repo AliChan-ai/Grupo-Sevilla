@@ -14,7 +14,7 @@
 
 **Curso:** 2026–2027  
 **Ciclo:** 2.º ASIX  
-**Fecha del documento:** 25 de septiembre de 2026  
+**Fecha del documento:** 9 de diciembre de 2026  
 **Repositorio:** [Grupo-Sevilla](https://github.com/AliChan-ai/Grupo-Sevilla)
 
 ---
@@ -47,8 +47,13 @@
    4. [Tarea 4: Configuración TCP/IP del servidor](#4-tarea-4-configuración-tcpip-del-servidor)
    5. [Tarea 5: Servicio DHCP en Windows Server](#5-tarea-5-servicio-dhcp-en-windows-server)
    6. [Tarea 6: DHCP no autorizado y DHCP Snooping](#6-tarea-6-dhcp-no-autorizado-y-dhcp-snooping)
-5. [Incidencias y soluciones](#incidencias-y-soluciones)
-6. [Tareas pendientes](#tareas-pendientes)
+5. [Práctica 5: Conectividad a Internet de la infraestructura](#práctica-5-conectividad-a-internet-de-la-infraestructura)
+   1. [Tarea 1: Análisis de la red actual](#1-tarea-1-análisis-de-la-red-actual)
+   2. [Tarea 2: Enrutamiento hacia Internet](#2-tarea-2-enrutamiento-hacia-internet)
+   3. [Tarea 3: Configuración del servidor DHCP](#3-tarea-3-configuración-del-servidor-dhcp)
+   4. [Tarea 4: Verificación de la conectividad](#4-tarea-4-verificación-de-la-conectividad)
+6. [Incidencias y soluciones](#incidencias-y-soluciones)
+7. [Tareas pendientes](#tareas-pendientes)
 
 ---
 
@@ -957,19 +962,317 @@ El puerto `Gi0/22` es por donde entran las respuestas del Windows Server (a trav
 
 ---
 
-# Incidencias y soluciones
+# Práctica 5: Conectividad a Internet de la infraestructura
 
-| Incidencia | Causa | Solución |
-|---|---|---|
-| No podíamos entrar en Proxmox después de la primera instalación | Olvidamos la contraseña de `root` | Reinstalamos Proxmox |
-| PuTTY no conectaba con el switch usando `/dev/ttyS0` | El cable de consola usa un adaptador USB–serie | Con `sudo dmesg \| grep tty` vimos que el puerto correcto es `/dev/ttyUSB0` |
-| *PuTTY Fatal Error: Opening serial port '/dev/ttyUSB0': Permiso denegado* | El usuario no tiene permiso para usar el puerto serie | Abrimos PuTTY con `sudo putty` (también se puede añadir el usuario al grupo `dialout`) |
-| `% Invalid input detected` en el switch | Errores al escribir los comandos (`interfaces vlan`, `gi/22`) o comandos fuera de `conf t` | Escribir bien los comandos (`interface vlan 310`, `interface gi0/22`) dentro de `conf t` |
-| `% Invalid input detected` al activar PortFast | Escribimos `spanning-tree portsfast` | El comando correcto es `spanning-tree portfast` |
-| `% Incomplete command` con `en` y `% Invalid input` con `conf t` | Escribimos `enable` y `conf t` estando ya en `(config)#` | Esos comandos no se usan dentro de `conf t`; ya estábamos en modo configuración |
-| IP y puerta de enlace de Proxmox con la dirección de red `10.3.10.0` | Error en el instalador | Corregido en `/etc/network/interfaces` (`10.3.10.2/24`, puerta de enlace `10.3.10.1`) |
+Esta fase corresponde a la **Práctica 5: Connectivitat a Internet de la infraestructura**. Ya tenemos desplegados los clientes Linux (físico y virtual), el servidor Ubuntu, el Windows Server 2025 y el servicio DHCP. Ahora la dirección de la empresa necesita que todos los equipos salgan a Internet para actualizar el sistema, instalar programas, acceder a repositorios, navegar y hacer tareas de administración remota.
 
-<p align="center"><img src="https://raw.githubusercontent.com/AliChan-ai/Grupo-Sevilla/main/Documentacion/imagenes/p4-16-putty-error-permiso-ttyusb0.jpg" alt="Error de PuTTY por permiso denegado en /dev/ttyUSB0" width="460" /></p>
+Para conseguirlo tenemos que:
+
+- Analizar la configuración de red que tenemos ahora.
+- Identificar la puerta de enlace que da salida a Internet y configurar el enrutamiento hasta ella.
+- Configurar el servidor DHCP para que entregue a los clientes la puerta de enlace y los DNS correctos.
+- Comprobar la conectividad interna y externa de todos los equipos.
+- Diagnosticar y resolver las incidencias que aparezcan.
+
+## 1. Tarea 1: Análisis de la red actual
+
+### 1.1. Esquema lógico de la salida a Internet
+
+Todos los equipos de la sede están en la VLAN 310 (`10.3.10.0/24`). Su puerta de enlace es la interfaz VLAN del switch Cisco 3560 (`10.3.10.1`). El switch, a su vez, está conectado al **router del aula (`RouterInternet`)** por el puerto `Gi0/47`, que es el router que da acceso a Internet.
+
+```text
+Equipos VLAN 310 (10.3.10.0/24)
+        │  puerta de enlace 10.3.10.1
+        ▼
+Switch Cisco 3560 (capa 3) ── SVI Vlan310 10.3.10.1
+        │  Gi0/47 · 172.16.2.2
+        ▼
+RouterInternet ── Gi0/0 (ip nat inside)
+        │  Gi0/2 (ip nat outside)
+        ▼
+     Internet
+```
+
+### 1.2. Direcciones de los equipos
+
+| Equipo | Nombre | Interfaz | Dirección IP | Cómo obtiene la IP | Puerta de enlace | DNS |
+|---|---|---|---|---|---|---|
+| Switch Cisco 3560 (SVI VLAN 310) | — | `Vlan310` | `10.3.10.1/24` | Estática | — | — |
+| Switch Cisco 3560 (enlace con el router) | — | `Gi0/47` | `172.16.2.2` | Estática | — | — |
+| Servidor Proxmox | `gruposevilla` | `vmbr0` | `10.3.10.2/24` | Estática | `10.3.10.1` | — |
+| Windows Server 2025 (VM 103) | `WIN-36BQGS66IHG` | Ethernet | `10.3.10.100/24` | Estática | `10.3.10.1` | `10.3.10.100` |
+| Servidor Ubuntu (equipo físico) | `gruposevilla` | `eno1` | `10.3.10.69/24` | Estática (netplan) | `10.3.10.1` | `8.8.8.8`, `1.1.1.1` |
+| Cliente Linux Mint virtual | `sevilla-Standard-PC-i440FX-PIIX-1996` | `ens18` | `10.3.10.101/24` | **DHCP** (Windows Server) | `10.3.10.1` | Por DHCP |
+| Cliente Linux físico | `direccion-sevilla-ALDA-CE` | `enp2s0` | `10.3.10.80/24` | Estática | `10.3.10.1` | — |
+
+### 1.3. Comprobación del enlace entre el switch y el router
+
+Con `show ip interface brief` en el switch vemos el puerto que lo une al router.
+
+<p align="center"><img src="https://raw.githubusercontent.com/AliChan-ai/Grupo-Sevilla/main/Documentacion/imagenes/p5-01-switch-gi0-47-router.jpg" alt="show ip interface brief en el Cisco 3560 con Gi0/47 en 172.16.2.2" width="560" /></p>
+
+**Aquí lo que hemos hecho es comprobar que `GigabitEthernet0/47` tiene la IP `172.16.2.2` y está `up`. Es el enlace del switch con `RouterInternet`, así que todo el tráfico de la sede hacia Internet sale por este puerto. `Gi0/48` (`172.16.3.2`) está `down` y no lo usamos.**
+
+### 1.4. Estado inicial del servidor Ubuntu
+
+En el servidor Ubuntu `ifconfig` no está instalado, así que consultamos la red con `ip a` y `ip route`:
+
+```bash
+ip a
+ip route
+```
+
+<p align="center"><img src="https://raw.githubusercontent.com/AliChan-ai/Grupo-Sevilla/main/Documentacion/imagenes/p5-02-ubuntu-ip-a-eno1.jpg" alt="Salida de ip a en el servidor Ubuntu con eno1 en 10.3.10.69/24" width="620" /></p>
+
+**Aquí lo que hemos hecho es ver que la interfaz `eno1` (nombre alternativo `enp0s25`) tiene la IP `10.3.10.69/24` y está `UP`.**
+
+<p align="center"><img src="https://raw.githubusercontent.com/AliChan-ai/Grupo-Sevilla/main/Documentacion/imagenes/p5-03-ubuntu-ip-route-dos-rutas.jpg" alt="ip route con dos rutas por defecto y ping fallido a 10.3.10.1" width="620" /></p>
+
+**Aquí lo que hemos hecho es ver la tabla de rutas. Hay dos rutas por defecto con la misma métrica: una por `10.3.10.1` (la correcta) y otra por `10.2.1.254`, que es una puerta de enlace que no pertenece a nuestra red. Con esta tabla el `ping` a `10.3.10.1` falla con `Destination Host Unreachable`, y el `ping` a `10.3.10.100` también pierde el 100 % de los paquetes.**
+
+Para saber de dónde salía la segunda ruta revisamos el fichero de netplan que genera NetworkManager:
+
+<p align="center"><img src="https://raw.githubusercontent.com/AliChan-ai/Grupo-Sevilla/main/Documentacion/imagenes/p5-04-netplan-90-nm-dos-rutas.jpg" alt="Fichero 90-NM de netplan con dos rutas 0.0.0.0/0" width="520" /></p>
+
+**Aquí lo que hemos hecho es abrir `/etc/netplan/90-NM-10838d80-caeb-349e-ba73-08ed16d4d666.yaml`. En `routes` aparecen dos rutas `0.0.0.0/0`, una por `10.3.10.1` y otra por `10.2.1.254`. Esta segunda ruta es la que rompe la conectividad.**
+
+### 1.5. Estado inicial del Windows Server
+
+```bat
+ipconfig /all
+```
+
+<p align="center"><img src="https://raw.githubusercontent.com/AliChan-ai/Grupo-Sevilla/main/Documentacion/imagenes/p5-05-windows-ipconfig-sin-puerta-enlace.jpg" alt="ipconfig /all en Windows Server sin puerta de enlace" width="560" /></p>
+
+**Aquí lo que hemos hecho es consultar la configuración del Windows Server. Tiene la IP `10.3.10.100` y la máscara `255.255.255.0`, pero el campo *Puerta de enlace predeterminada* está vacío y los servidores DNS son los valores por defecto de IPv6 (`fec0:0:0:ffff::1`, `::2`, `::3`). Sin puerta de enlace el servidor no puede salir de su red, así que no tiene Internet.**
+
+### 1.6. Conclusiones del análisis
+
+- Los equipos de la VLAN 310 tienen que usar `10.3.10.1` (la SVI del switch) como puerta de enlace.
+- El switch tiene que saber enviar a `RouterInternet` todo lo que no sea de la sede, y el router tiene que saber volver a la red `10.3.0.0/16` y traducirla (NAT) para salir a Internet.
+- El servidor Ubuntu tiene una ruta por defecto que sobra (`10.2.1.254`).
+- El Windows Server no tiene puerta de enlace ni DNS válidos.
+
+## 2. Tarea 2: Enrutamiento hacia Internet
+
+### 2.1. Configuración de `RouterInternet`
+
+Nos conectamos al router por consola con PuTTY (`/dev/ttyUSB0`), igual que con el switch, y entramos en modo configuración:
+
+```text
+enable
+conf t
+ip route 10.3.0.0 255.255.0.0 172.16.2.2
+access-list 1 permit 10.3.0.0 0.0.255.255
+ip nat inside source list 1 interface Gi0/2 overload
+interface gi0/0
+ ip nat inside
+interface gi0/2
+ ip nat outside
+```
+
+<p align="center"><img src="https://raw.githubusercontent.com/AliChan-ai/Grupo-Sevilla/main/Documentacion/imagenes/p5-06-router-ruta-estatica-nat.jpg" alt="Configuración de la ruta estática, la ACL y el NAT en RouterInternet" width="620" /></p>
+
+**Aquí lo que hemos hecho es configurar el router para que la sede salga a Internet:**
+
+- **`ip route 10.3.0.0 255.255.0.0 172.16.2.2`:** ruta estática de vuelta. Todo el tráfico hacia nuestra red `10.3.0.0/16` se envía al switch por `172.16.2.2` (`Gi0/47`).
+- **`access-list 1 permit 10.3.0.0 0.0.255.255`:** lista de acceso que selecciona las direcciones de la sede que se van a traducir. Los dos primeros intentos dan `% Invalid input` porque escribimos `access.list` y `access_list`; el comando correcto es `access-list`.
+- **`ip nat inside source list 1 interface Gi0/2 overload`:** NAT con sobrecarga (PAT). Las direcciones privadas de la ACL 1 salen a Internet con la IP de `Gi0/2`.
+- **`Gi0/0` como `ip nat inside`:** interfaz que da hacia nuestra red.
+- **`Gi0/2` como `ip nat outside`:** interfaz que da hacia Internet. Al escribir por error `ip nat inside` en `Gi0/2` el router responde `% Interface is outside enabled`, que confirma que esa interfaz ya estaba marcada como *outside*.
+
+### 2.2. Configuración del switch Cisco 3560
+
+El switch hace de router entre las VLAN de la sede (interfaces SVI de la Práctica 2). Para que reenvíe hacia Internet todo lo que no conoce necesita tener activado el enrutamiento y una ruta por defecto hacia `RouterInternet` por el enlace de `Gi0/47`:
+
+```text
+conf t
+ip routing
+ip route 0.0.0.0 0.0.0.0 <IP de RouterInternet en el enlace 172.16.2.0>
+end
+show ip route
+```
+
+> **Pendiente:** captura de `show ip route` en el switch con la ruta por defecto (`S*  0.0.0.0/0`) hacia el router, y anotar aquí la IP exacta del router en ese enlace.
+
+### 2.3. Corrección de la puerta de enlace del servidor Ubuntu
+
+En `/etc/netplan/` hay dos ficheros: `50-cloud-init.yaml` y el que genera NetworkManager (`90-NM-...yaml`). Al dejar una ruta por defecto en cada uno, netplan se queja de que hay rutas por defecto duplicadas.
+
+<p align="center"><img src="https://raw.githubusercontent.com/AliChan-ai/Grupo-Sevilla/main/Documentacion/imagenes/p5-07-netplan-apply-errores.jpg" alt="Errores de netplan apply: unknown key enp0s25 y Conflicting default route declarations" width="560" /></p>
+
+**Aquí lo que hemos hecho es aplicar los cambios con `sudo netplan generate` y `sudo netplan apply`. Salen dos errores:**
+
+- **`Error in network definition: unknown key 'enp0s25'`:** habíamos escrito `enp0s25` dentro de `eno1` con una sangría incorrecta. En netplan la interfaz se llama `eno1` (`enp0s25` es solo su nombre alternativo).
+- **`Conflicting default route declarations for IPv4 ... first declared in eno1 but also in eno1`:** la misma interfaz tiene la ruta por defecto declarada en los dos ficheros.
+
+Con `ls` y `grep` localizamos todas las rutas por defecto que hay en netplan:
+
+```bash
+sudo ls -l /etc/netplan/
+sudo grep -R -nE 'to: default|via:|gateway4' /etc/netplan/
+```
+
+<p align="center"><img src="https://raw.githubusercontent.com/AliChan-ai/Grupo-Sevilla/main/Documentacion/imagenes/p5-08-netplan-grep-rutas.jpg" alt="ls y grep de las rutas en /etc/netplan" width="620" /></p>
+
+**Aquí lo que hemos hecho es comprobar que en `/etc/netplan/` hay dos ficheros y que la ruta por defecto aparece en los dos: en el `90-NM-...yaml` (líneas 14 y 16, con `10.3.10.1` y `10.2.1.254`) y en `50-cloud-init.yaml` (líneas 9 y 10, con `10.3.10.1`).**
+
+Dejamos la configuración de red en `50-cloud-init.yaml`, con una sola ruta por defecto hacia `10.3.10.1`:
+
+```yaml
+network:
+  version: 2
+  ethernets:
+    eno1:
+      dhcp4: false
+      addresses:
+        - 10.3.10.69/24
+      routes:
+        - to: default
+          via: 10.3.10.1
+      nameservers:
+        addresses:
+          - 8.8.8.8
+          - 1.1.1.1
+```
+
+<p align="center"><img src="https://raw.githubusercontent.com/AliChan-ai/Grupo-Sevilla/main/Documentacion/imagenes/p5-09-netplan-50-cloud-init-200.jpg" alt="50-cloud-init.yaml con la IP 10.3.10.200/24" width="460" /></p>
+
+**Aquí lo que hemos hecho es preparar `50-cloud-init.yaml` con IP estática, una sola ruta por defecto y DNS públicos. En esta versión la IP era `10.3.10.200/24`, pero esa dirección está dentro del ámbito DHCP del Windows Server (`10.3.10.100`–`10.3.10.200`) y podría entregarse a otro equipo, así que la cambiamos.**
+
+<p align="center"><img src="https://raw.githubusercontent.com/AliChan-ai/Grupo-Sevilla/main/Documentacion/imagenes/p5-10-netplan-50-cloud-init-69.jpg" alt="50-cloud-init.yaml con la IP 10.3.10.69/24" width="460" /></p>
+
+**Aquí lo que hemos hecho es dejar la IP `10.3.10.69/24`, que ya tenía el servidor y está fuera del ámbito DHCP. La ruta por defecto va por `10.3.10.1` y los DNS son `8.8.8.8` y `1.1.1.1`.**
+
+Después editamos también el fichero `90-NM-...yaml` para quitar la ruta duplicada por `10.2.1.254`, y aplicamos la configuración:
+
+```bash
+sudo netplan generate
+sudo netplan apply
+ip route
+ping -c 4 10.3.10.1
+```
+
+<p align="center"><img src="https://raw.githubusercontent.com/AliChan-ai/Grupo-Sevilla/main/Documentacion/imagenes/p5-11-ubuntu-netplan-apply-ping-gw.jpg" alt="netplan apply sin errores, una sola ruta por defecto y ping a 10.3.10.1 correcto" width="620" /></p>
+
+**Aquí lo que hemos hecho es aplicar netplan sin errores. Ahora `ip route` muestra una sola ruta por defecto (`default via 10.3.10.1 dev eno1`) y el `ping` a la puerta de enlace `10.3.10.1` responde con 0 % de pérdida.**
+
+### 2.4. Puerta de enlace y DNS del Windows Server
+
+En las propiedades IPv4 del adaptador Ethernet completamos los campos que faltaban: puerta de enlace `10.3.10.1` y servidor DNS `10.3.10.100`.
+
+<p align="center"><img src="https://raw.githubusercontent.com/AliChan-ai/Grupo-Sevilla/main/Documentacion/imagenes/p5-12-windows-ipconfig-puerta-enlace-dns.jpg" alt="ipconfig /all en Windows Server con puerta de enlace 10.3.10.1 y DNS 10.3.10.100" width="620" /></p>
+
+**Aquí lo que hemos hecho es comprobar con `ipconfig /all` que el servidor ya tiene la IP `10.3.10.100`, la máscara `255.255.255.0`, la puerta de enlace `10.3.10.1` y el servidor DNS `10.3.10.100`.**
+
+## 3. Tarea 3: Configuración del servidor DHCP
+
+### 3.1. Opciones del servidor DHCP
+
+En la consola DHCP del Windows Server abrimos **IPv4 → Opciones del servidor** y configuramos la opción **006 Servidores DNS** con los DNS de la red del centro, `10.239.3.7` y `10.239.3.8`. Así los clientes que reciben la IP por DHCP pueden resolver nombres de Internet.
+
+<p align="center"><img src="https://raw.githubusercontent.com/AliChan-ai/Grupo-Sevilla/main/Documentacion/imagenes/p5-13-dhcp-opcion-006-dns.jpg" alt="Opciones del servidor DHCP con la opción 006 Servidores DNS 10.239.3.7 y 10.239.3.8" width="460" /></p>
+
+**Aquí lo que hemos hecho es marcar la opción `006 Servidores DNS` y añadir las direcciones `10.239.3.7` y `10.239.3.8`.**
+
+Resumen de lo que entrega el servidor DHCP en la red `10.3.10.0/24`:
+
+| Parámetro | Valor |
+|---|---|
+| Ámbito | `Sevilla` (`10.3.10.0/24`) |
+| Rango | `10.3.10.100` – `10.3.10.200` (hay que excluir `10.3.10.100`, que es la IP del servidor) |
+| Máscara | `255.255.255.0` |
+| 003 Enrutador (puerta de enlace) | `10.3.10.1` |
+| 006 Servidores DNS | `10.239.3.7`, `10.239.3.8` |
+| 015 Nombre de dominio DNS | `sevilla.com` |
+
+> **Nota:** las opciones del **ámbito** tienen prioridad sobre las opciones del **servidor**. En la Práctica 4 pusimos en el ámbito el DNS `10.3.10.100`; si sigue configurado, los clientes recibirán ese DNS y no los del centro. Hay que revisar **Ámbito → Opciones de ámbito** y dejar un único criterio.
+
+### 3.2. Cliente Linux Mint virtual por DHCP
+
+El cliente Linux Mint virtual (VM en Proxmox) recibe la configuración del Windows Server:
+
+```bash
+ip a
+ip route
+```
+
+<p align="center"><img src="https://raw.githubusercontent.com/AliChan-ai/Grupo-Sevilla/main/Documentacion/imagenes/p5-14-mint-virtual-dhcp-ip-route.jpg" alt="Cliente Mint virtual con IP 10.3.10.101 dinámica y ruta por defecto proto dhcp" width="620" /></p>
+
+**Aquí lo que hemos hecho es comprobar que la interfaz `ens18` tiene la IP `10.3.10.101/24` marcada como `dynamic` (concedida por DHCP, con un tiempo de concesión de 3515 s) y que la ruta por defecto `default via 10.3.10.1 ... proto dhcp` también la ha recibido del servidor DHCP.**
+
+### 3.3. Cliente Linux físico
+
+El cliente físico (`direccion-sevilla-ALDA-CE`) tiene ahora una IP fija, `10.3.10.80/24`, con la puerta de enlace `10.3.10.1`:
+
+<p align="center"><img src="https://raw.githubusercontent.com/AliChan-ai/Grupo-Sevilla/main/Documentacion/imagenes/p5-15-cliente-fisico-ip-route.jpg" alt="Cliente físico con IP 10.3.10.80/24 y ruta por defecto por 10.3.10.1" width="620" /></p>
+
+**Aquí lo que hemos hecho es comprobar que `enp2s0` tiene la IP `10.3.10.80/24` y que la ruta por defecto es `default via 10.3.10.1 dev enp2s0 proto static`.**
+
+> **Pendiente:** la práctica pide que los clientes reciban la configuración por DHCP y que los servidores tengan una IP fija asignada desde el DHCP (reserva). Hay que pasar el cliente físico a DHCP y crear reservas para el servidor Ubuntu (`10.3.10.69`), aunque esté fuera del rango del ámbito.
+
+## 4. Tarea 4: Verificación de la conectividad
+
+### 4.1. Conectividad local
+
+**Cliente físico → servidor Ubuntu:**
+
+<p align="center"><img src="https://raw.githubusercontent.com/AliChan-ai/Grupo-Sevilla/main/Documentacion/imagenes/p5-16-cliente-fisico-ping-ubuntu.jpg" alt="Ping desde el cliente físico al servidor Ubuntu 10.3.10.69" width="620" /></p>
+
+**Aquí lo que hemos hecho es hacer `ping` desde el cliente físico al servidor Ubuntu (`10.3.10.69`): 6 paquetes enviados, 6 recibidos y 0 % de pérdida.**
+
+**Servidor Ubuntu → interfaces VLAN del switch:**
+
+```bash
+ping -c 4 10.3.10.1
+ping -c 4 10.3.20.1
+ping -c 4 10.3.30.1
+ping -c 4 10.3.99.1
+```
+
+<p align="center"><img src="https://raw.githubusercontent.com/AliChan-ai/Grupo-Sevilla/main/Documentacion/imagenes/p5-17-ubuntu-ping-svi.jpg" alt="Ping desde el servidor Ubuntu a las cuatro SVI del switch" width="520" /></p>
+
+**Aquí lo que hemos hecho es comprobar desde el servidor Ubuntu que llegamos a las cuatro puertas de enlace de la sede (`10.3.10.1`, `10.3.20.1`, `10.3.30.1` y `10.3.99.1`) con 0 % de pérdida. Esto demuestra que el switch enruta entre las VLAN.**
+
+**Windows Server → interfaces VLAN del switch:**
+
+<p align="center"><img src="https://raw.githubusercontent.com/AliChan-ai/Grupo-Sevilla/main/Documentacion/imagenes/p5-18-windows-ping-vlan-320-399.jpg" alt="Ping desde Windows Server a 10.3.20.1 y 10.3.99.1" width="560" /></p>
+
+**Aquí lo que hemos hecho es hacer `ping` desde el Windows Server a `10.3.20.1` (RRHH) y a `10.3.99.1` (Gestión). Todas las respuestas llegan, con 0 % de pérdida.**
+
+<p align="center"><img src="https://raw.githubusercontent.com/AliChan-ai/Grupo-Sevilla/main/Documentacion/imagenes/p5-19-windows-ping-vlan-330.jpg" alt="Ping desde Windows Server a 10.3.30.1" width="560" /></p>
+
+**Aquí lo que hemos hecho es completar la prueba con `10.3.30.1` (Dirección): 4 paquetes enviados, 4 recibidos.**
+
+### 4.2. Acceso a Internet
+
+**Servidor Ubuntu:**
+
+<p align="center"><img src="https://raw.githubusercontent.com/AliChan-ai/Grupo-Sevilla/main/Documentacion/imagenes/p5-20-ubuntu-internet-youtube.jpg" alt="Navegador del servidor Ubuntu con www.youtube.com cargado" width="560" /></p>
+
+**Aquí lo que hemos hecho es abrir `www.youtube.com` en el navegador del servidor Ubuntu. La página carga, así que el servidor sale a Internet y resuelve nombres con los DNS configurados en netplan.**
+
+**Windows Server:**
+
+<p align="center"><img src="https://raw.githubusercontent.com/AliChan-ai/Grupo-Sevilla/main/Documentacion/imagenes/p5-21-windows-internet-navegador.jpg" alt="Windows Server navegando por una web externa desde la consola noVNC de Proxmox" width="560" /></p>
+
+**Aquí lo que hemos hecho es abrir desde la consola noVNC de Proxmox (VM 103, `WS2025-ASIX333`) el navegador del Windows Server y cargar una web externa (`pccomponentes.com`). El servidor ya tiene acceso a Internet.**
+
+### 4.3. Resumen de las pruebas
+
+| Equipo | Puerta de enlace | Conectividad local | Internet |
+|---|---|---|---|
+| Servidor Ubuntu (`10.3.10.69`) | ✅ `10.3.10.1` | ✅ Ping a las 4 SVI | ✅ Navegación web |
+| Windows Server (`10.3.10.100`) | ✅ `10.3.10.1` | ✅ Ping a `10.3.20.1`, `10.3.30.1`, `10.3.99.1` | ✅ Navegación web |
+| Cliente Mint virtual (`10.3.10.101`) | ✅ `10.3.10.1` por DHCP | Pendiente de captura | Pendiente de captura |
+| Cliente físico (`10.3.10.80`) | ✅ `10.3.10.1` | ✅ Ping a `10.3.10.69` | Pendiente de captura |
+
+> **Pendiente:** para cerrar la práctica faltan, en todos los equipos, las capturas de `ping 8.8.8.8` (salida a Internet sin DNS), `ping www.google.com` o `nslookup www.google.com` (resolución DNS) y `traceroute`/`tracert 8.8.8.8` (camino `10.3.10.1` → `RouterInternet` → Internet). Así se distingue un problema de conectividad de uno de resolución de nombres.
+
+
+
+---
+
 
 <div align="center">
 
