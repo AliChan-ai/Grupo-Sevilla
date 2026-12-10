@@ -124,7 +124,7 @@
 
 ## Semana 5
 
-**Objetivo:** Solucionar Problemas i configurar Ubuntu Server
+**Objetivo:** Solucionar Problemas y configurar Ubuntu Server
 
 **Qué he hecho:**  Terminar de instalar Ubuntu Server en Proxmox y configurar las particiones y distribución de discos
 
@@ -137,6 +137,20 @@
 ## Semana 7
 
 **Qué he hecho:** Examen y terminar la documentación
+
+---
+
+## Semana 8
+
+**Objetivo:** Conseguir conexión a internet en todos los equipos
+
+**Qué he hecho:**  Configurar el DHCP del servidor y corregir un archivo netplan que daba problemas en uno de los clientes
+
+**Qué he conseguido:** Que la conexión funcione correctamente
+
+**Qué no he conseguido y por qué:** Que el DHCP asigne las IP dentro de las VLANs correspondientes a cada equipo por dedicar tiempo a corregi otros errores
+
+---
 
 <div align="center">
 
