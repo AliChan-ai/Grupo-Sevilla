@@ -150,6 +150,17 @@
 **Qué no he conseguido y por qué**:No hemos conseguido aun terminar ya que debido a problemas de la configuracion en el switch aun no hemos podido arreglar y estamos todavia en proceso de arreglarlo.
 <div align="center">
 
+## Semana 8
+
+**Objetivo:** Conseguir que todos los dispositivos tengan acceso a internet, con la IP proporcionada desde el DHCP 
+
+**Qué he hecho:** He configurado el servidor de DHCP para que asignara las IPs correctas. He configurado en también las vlan en el switch y router para el dar acceso a internet a todos los equipos.
+
+**Qué he conseguido:** que todos los equipos tengan acceso a internet y que todos se comuniquen entre todos, además que el DHCP reparta las IPs correctamente y los DNS de GVA.
+
+**Qué no he conseguido y por qué**:No he conseguido que el DHCP diera las IPs correctas según cada vlan y cada IP que le correspondía. Principalmente no lo he conseguido por falta de tiempo ya que he estado más enfocado en hacer funcionar el internet.
+<div align="center">
+
 <img src="https://capsule-render.vercel.app/api?type=waving&color=0:5865F2,100:7B2CBF&height=110&section=footer&animation=fadeIn" width="100%" alt=""/>
 
 </div>
