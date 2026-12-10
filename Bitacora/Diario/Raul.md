@@ -148,7 +148,7 @@
 
 **Qué he conseguido:** Que la conexión funcione correctamente
 
-**Qué no he conseguido y por qué:** Que el DHCP asigne las IP dentro de las VLANs correspondientes a cada equipo por dedicar tiempo a corregi otros errores
+**Qué no he conseguido y por qué:** Que el DHCP asigne las IP dentro de las VLANs correspondientes a cada equipo por dedicar tiempo a corregir otros errores
 
 ---
 
