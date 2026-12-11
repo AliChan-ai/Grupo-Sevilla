@@ -148,6 +148,16 @@
 **Qué he conseguido:** Hacer las ultimas fotos.
 
 **Qué no he conseguido y por qué:** 
+
+## Semana 8
+
+**Objetivo:** Acabar la fase 1 del proyecto.
+
+**Qué he hecho:** No he estado en clase estaba en el hospital.
+
+**Qué he conseguido:** Nada porque no estaba.
+
+**Qué no he conseguido y por qué:** 
 <div align="center">
 
 <img src="https://capsule-render.vercel.app/api?type=waving&color=0:5865F2,100:7B2CBF&height=110&section=footer&animation=fadeIn" width="100%" alt=""/>
