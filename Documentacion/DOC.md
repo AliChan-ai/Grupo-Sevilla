@@ -14,7 +14,7 @@
 
 **Curso:** 2026–2027  
 **Ciclo:** 2.º ASIX  
-**Fecha del documento:** 9 de diciembre de 2026  
+**Fecha del documento:** 18 de diciembre de 2026  
 **Repositorio:** [Grupo-Sevilla](https://github.com/AliChan-ai/Grupo-Sevilla)
 
 ---
@@ -52,8 +52,14 @@
    2. [Tarea 2: Enrutamiento hacia Internet](#2-tarea-2-enrutamiento-hacia-internet)
    3. [Tarea 3: Configuración del servidor DHCP](#3-tarea-3-configuración-del-servidor-dhcp)
    4. [Tarea 4: Verificación de la conectividad](#4-tarea-4-verificación-de-la-conectividad)
-6. [Incidencias y soluciones](#incidencias-y-soluciones)
-7. [Tareas pendientes](#tareas-pendientes)
+6. [Fase 2 · Práctica 6: Despliegue del servicio DNS y réplica de zonas](#fase-2--práctica-6-despliegue-del-servicio-dns-y-réplica-de-zonas)
+   1. [Esquema DNS y direccionamiento](#1-esquema-dns-y-direccionamiento)
+   2. [Tarea 1: Instalación del primario y delegación de la zona](#2-tarea-1-instalación-del-primario-y-delegación-de-la-zona)
+   3. [Tarea 2: Publicación de los registros de la sede](#3-tarea-2-publicación-de-los-registros-de-la-sede)
+   4. [Tarea 3: Transferencia al secundario común y verificación](#4-tarea-3-transferencia-al-secundario-común-y-verificación)
+   5. [Incidencias de la práctica 6](#5-incidencias-de-la-práctica-6)
+7. [Incidencias y soluciones](#incidencias-y-soluciones)
+8. [Tareas pendientes](#tareas-pendientes)
 
 ---
 
@@ -1268,6 +1274,435 @@ ping -c 4 10.3.99.1
 | Cliente físico (`10.3.10.80`) | ✅ `10.3.10.1` | ✅ Ping a `10.3.10.69` | Pendiente de captura |
 
 > **Pendiente:** para cerrar la práctica faltan, en todos los equipos, las capturas de `ping 8.8.8.8` (salida a Internet sin DNS), `ping www.google.com` o `nslookup www.google.com` (resolución DNS) y `traceroute`/`tracert 8.8.8.8` (camino `10.3.10.1` → `RouterInternet` → Internet). Así se distingue un problema de conectividad de uno de resolución de nombres.
+
+---
+
+# Fase 2 · Práctica 6: Despliegue del servicio DNS y réplica de zonas
+
+Esta fase corresponde a la **Práctica 6: Desplegament del servei DNS i rèplica de zones**. En la Práctica 5 comprobamos la salida a Internet y la resolución de nombres. Ahora la empresa quiere que los equipos encuentren los servicios y equipos de la sede **por nombre** y que la zona siga disponible aunque se caiga el servidor principal.
+
+Para conseguirlo:
+
+- Instalamos **BIND 9** en el Ubuntu Server de la sede como **primario autoritativo** de la zona `sevilla.pi.com`.
+- Publicamos los registros de la sede (A, CNAME y MX).
+- Configuramos la transferencia de zona al **secundario común de Oviedo** (`192.168.1.100`), que guarda una copia de las zonas de las cuatro sedes.
+- Comprobamos que el secundario responde con autoridad, incluso con nuestro primario parado.
+
+El servidor Windows Server 2025 sigue dando el servicio DHCP, como en las prácticas anteriores.
+
+## 1. Esquema DNS y direccionamiento
+
+### 1.1. Esquema
+
+```text
+                        Zona padre: pi.com
+                 (delegación: NS + registros de apoyo)
+                               │
+        ┌──────────────┬───────┴───────┬──────────────┐
+        ▼              ▼               ▼              ▼
+ valencia.pi.com  madrid.pi.com  sevilla.pi.com  bilbao.pi.com
+                                       │
+                 ┌─────────────────────┴─────────────────────┐
+                 ▼                                           ▼
+   ns1.sevilla.pi.com (PRIMARIO)        ns2.sevilla.pi.com (SECUNDARIO común)
+   Ubuntu Server · BIND 9                 srv-oviedo · BIND 9
+   10.3.10.60 (VLAN 310)   ── AXFR/NOTIFY ──►  192.168.1.100
+                 ▲                                           ▲
+                 └──────────── consultas dig / nslookup ─────┘
+                               │
+             Clientes de prueba (VLAN 310, 10.3.10.0/24)
+             · Linux Mint virtual (VM 102)
+             · Cliente físico direccion-sevilla-ALDA-CE
+```
+
+### 1.2. Direccionamiento
+
+| Función | Equipo | Nombre DNS | Dirección IP |
+|---|---|---|---|
+| Primario autoritativo de `sevilla.pi.com` | Ubuntu Server (VM 101, `sevilla`) | `ns1.sevilla.pi.com` | `10.3.10.60/24` |
+| Secundario común (4 zonas) | `srv-oviedo` | `ns2.sevilla.pi.com` | `192.168.1.100` |
+| Cliente de pruebas 1 | Linux Mint virtual (VM 102) | — | Por DHCP (`10.3.10.0/24`) |
+| Cliente de pruebas 2 | Cliente físico `direccion-sevilla-ALDA-CE` | — | `10.3.10.0/24` |
+| Puerta de enlace | Switch Cisco 3560 (SVI VLAN 310) | `sw.sevilla.pi.com` | `10.3.10.1` |
+
+| Sede | Zona propia | Primario | Secundario |
+|---|---|---|---|
+| Valencia | `valencia.pi.com` | `ns1.valencia.pi.com` | Oviedo (`192.168.1.100`) |
+| Madrid | `madrid.pi.com` | `ns1.madrid.pi.com` (`10.2.10.10`) | Oviedo (`192.168.1.100`) |
+| **Sevilla** | **`sevilla.pi.com`** | **`ns1.sevilla.pi.com` (`10.3.10.60`)** | **Oviedo (`192.168.1.100`)** |
+| Bilbao | `bilbao.pi.com` | `ns1.bilbao.pi.com` | Oviedo (`192.168.1.100`) |
+
+## 2. Tarea 1: Instalación del primario y delegación de la zona
+
+### 2.1. Red del servidor DNS
+
+Antes de instalar BIND dejamos la red del Ubuntu Server con una IP fija, `10.3.10.60/24`, y la puerta de enlace `10.3.10.1`. El servidor DNS tiene que tener siempre la misma IP, porque los registros NS y la configuración del secundario apuntan a ella.
+
+<p align="center"><img src="https://raw.githubusercontent.com/AliChan-ai/Grupo-Sevilla/main/Documentacion/imagenes/p6-01-netplan-vm-sevilla.jpg" alt="Fichero netplan del Ubuntu Server con la IP 10.3.10.60/24 y la ruta por defecto por 10.3.10.1" width="560" /></p>
+
+**Aquí lo que hemos hecho es editar el fichero de netplan de la VM 101 (desde la consola noVNC de Proxmox). La interfaz `enp0s18` tiene la dirección `10.3.10.60/24` y la ruta por defecto por `10.3.10.1`.**
+
+> **Nota:** en la captura sigue `dhcp4: true`. Para un servidor DNS hay que poner `dhcp4: false`, para que no reciba además una IP del DHCP del Windows Server.
+
+Aplicamos la configuración y comprobamos que llegamos a la puerta de enlace:
+
+```bash
+sudo netplan apply
+ping 10.3.10.1
+```
+
+<p align="center"><img src="https://raw.githubusercontent.com/AliChan-ai/Grupo-Sevilla/main/Documentacion/imagenes/p6-02-netplan-apply-ping-gateway.jpg" alt="netplan apply y ping a 10.3.10.1 con 0 % de pérdida" width="560" /></p>
+
+**Aquí lo que hemos hecho es aplicar netplan y hacer `ping` a `10.3.10.1`: 2 paquetes enviados, 2 recibidos y 0 % de pérdida.**
+
+### 2.2. Instalación de BIND 9
+
+```bash
+sudo apt update
+sudo apt install bind9 bind9-utils dnsutils
+```
+
+<p align="center"><img src="https://raw.githubusercontent.com/AliChan-ai/Grupo-Sevilla/main/Documentacion/imagenes/p6-03-instalacion-bind9.jpg" alt="Instalación de bind9, bind9-utils y dnsutils con apt" width="560" /></p>
+
+**Aquí lo que hemos hecho es instalar `bind9` (el servidor DNS), `bind9-utils` (herramientas como `named-checkconf` y `named-checkzone`) y `dnsutils` (`dig` y `nslookup`).**
+
+### 2.3. Declaración de la zona en el primario
+
+En `/etc/bind/named.conf.local` declaramos la zona `sevilla.pi.com` como **primaria**:
+
+```conf
+zone "sevilla.pi.com" {
+    type primary;
+    file "/etc/bind/db.sevilla.pi.com";
+    allow-transfer { 192.168.1.100; };
+    notify yes;
+    also-notify { 192.168.1.100; };
+};
+```
+
+<p align="center"><img src="https://raw.githubusercontent.com/AliChan-ai/Grupo-Sevilla/main/Documentacion/imagenes/p6-04-named-conf-local-primario.jpg" alt="named.conf.local con la zona sevilla.pi.com de tipo primary" width="560" /></p>
+
+**Aquí lo que hemos hecho es declarar la zona `sevilla.pi.com`:**
+
+- **`type primary`:** este servidor tiene la copia original de la zona.
+- **`file`:** fichero donde están los registros.
+- **`allow-transfer { 192.168.1.100; }`:** solo el secundario de Oviedo puede pedir una copia completa de la zona (AXFR). Cualquier otro equipo recibe `Transfer failed`.
+- **`notify yes` y `also-notify`:** cuando cambia la zona (y sube el número de serie), el primario avisa a Oviedo para que pida la copia nueva sin esperar al *refresh*.
+
+### 2.4. Fichero de zona `db.sevilla.pi.com`
+
+```dns
+$TTL 3600
+@   IN  SOA ns1.sevilla.pi.com. admin.sevilla.pi.com. (
+        2026121101  ; Serial
+        3600        ; Refresh
+        900         ; Retry
+        604800      ; Expire
+        3600 )      ; TTL negativo
+
+@           IN  NS      ns1.sevilla.pi.com.
+@           IN  NS      ns2.sevilla.pi.com.
+
+@           IN  MX  10  mail.sevilla.pi.com.
+
+ns1         IN  A       10.3.10.60
+ns2         IN  A       192.168.1.100
+
+sw          IN  A       10.3.10.1
+proxmox     IN  A       10.3.10.2
+pc-cliente  IN  A       10.3.10.3
+mail        IN  A       10.3.10.100
+ws2025      IN  A       10.3.10.99
+
+intranet    IN  CNAME   ns1.sevilla.pi.com.
+```
+
+<p align="center"><img src="https://raw.githubusercontent.com/AliChan-ai/Grupo-Sevilla/main/Documentacion/imagenes/p6-06-zona-db-sevilla-pi-com.jpg" alt="Fichero de zona db.sevilla.pi.com con SOA, NS, MX, A y CNAME" width="560" /></p>
+
+**Aquí lo que hemos hecho es crear el fichero de la zona:**
+
+- **SOA:** el servidor principal es `ns1.sevilla.pi.com.` y el correo del responsable es `admin@sevilla.pi.com` (en el SOA la `@` se escribe como punto). El número de serie sigue el formato `AAAAMMDDnn` (`2026121101` = 11/12/2026, cambio 01).
+- **Tiempos:** el secundario comprueba cada hora si hay cambios (*Refresh* 3600 s), reintenta cada 15 min si falla (*Retry* 900 s) y deja de responder por la zona si pasa una semana sin contactar con el primario (*Expire* 604800 s).
+- **NS:** los dos servidores autoritativos, `ns1` (primario) y `ns2` (secundario de Oviedo), cada uno con su registro A.
+- **MX, A y CNAME:** los registros de la sede, que se explican en la Tarea 2.
+
+### 2.5. Comprobación de la sintaxis y arranque del servicio
+
+```bash
+sudo named-checkconf
+sudo named-checkzone sevilla.pi.com /etc/bind/db.sevilla.pi.com
+sudo systemctl restart named
+sudo systemctl enable named
+sudo systemctl status named
+```
+
+<p align="center"><img src="https://raw.githubusercontent.com/AliChan-ai/Grupo-Sevilla/main/Documentacion/imagenes/p6-05-checkzone-restart-status-named.jpg" alt="named-checkzone con OK, reinicio y estado active (running) de named" width="560" /></p>
+
+**Aquí lo que hemos hecho es comprobar la configuración antes de reiniciar. `named-checkconf` no muestra nada (no hay errores) y `named-checkzone` carga la zona con el serial `2026121101` y responde `OK`. Después reiniciamos `named`, lo dejamos activado al arrancar y comprobamos que está `active (running)`.**
+
+> Los mensajes `FORMERR resolving './...'` y `network unreachable` del log son del propio BIND intentando contactar con los servidores raíz (*resolver priming*). No afectan a nuestra zona, porque el servidor responde con autoridad sin necesidad de Internet.
+
+### 2.6. Delegación desde la zona padre `pi.com`
+
+Para que un resolutor que no conoce nuestra zona pueda llegar a ella, la zona padre `pi.com` tiene que **delegar** `sevilla.pi.com` en nuestros servidores. Pasamos al responsable de la zona padre los registros NS y los registros A de apoyo (*glue records*), que son necesarios porque los nombres de los servidores están dentro de la propia zona delegada:
+
+```dns
+; En la zona padre pi.com (db.pi.com)
+sevilla       IN  NS  ns1.sevilla.pi.com.
+sevilla       IN  NS  ns2.sevilla.pi.com.
+ns1.sevilla   IN  A   10.3.10.60
+ns2.sevilla   IN  A   192.168.1.100
+```
+
+<p align="center"><img src="https://raw.githubusercontent.com/AliChan-ai/Grupo-Sevilla/main/Documentacion/imagenes/p6-07-registros-delegacion-zona-padre.jpg" alt="Registros NS y A de apoyo para delegar sevilla.pi.com desde pi.com" width="560" /></p>
+
+**Aquí lo que hemos hecho es preparar los registros de delegación. Sin los registros A de apoyo, el resolutor sabría que los servidores se llaman `ns1.sevilla.pi.com` y `ns2.sevilla.pi.com`, pero no podría averiguar su IP, porque para eso tendría que preguntar precisamente a esos servidores.**
+
+> **Importante:** estos registros van en la zona **padre** (`pi.com`), no en nuestro `db.sevilla.pi.com`. Al principio los copiamos también en nuestro fichero de zona, y eso provocó un error de carga (ver incidencia 2).
+
+Comprobación de la delegación:
+
+```bash
+# Consulta a la zona padre: debe devolver los NS de sevilla.pi.com (sección AUTHORITY)
+dig @<IP del servidor de pi.com> sevilla.pi.com NS +norec
+# Resolución completa desde un cliente a través del resolutor de pruebas
+dig @<IP del resolutor> ws2025.sevilla.pi.com
+```
+
+> **Pendiente:** capturas de la consulta a la zona padre (con la sección *AUTHORITY* y los registros de apoyo en *ADDITIONAL*) y de la resolución final desde un cliente a través del resolutor. Anotar aquí la IP del servidor de `pi.com` y del resolutor de pruebas.
+
+## 3. Tarea 2: Publicación de los registros de la sede
+
+### 3.1. Registros de la zona
+
+| Nombre | Tipo | Valor | Uso |
+|---|---|---|---|
+| `sevilla.pi.com` | NS | `ns1.sevilla.pi.com.` | Primario |
+| `sevilla.pi.com` | NS | `ns2.sevilla.pi.com.` | Secundario común (Oviedo) |
+| `sevilla.pi.com` | MX 10 | `mail.sevilla.pi.com.` | Servidor de correo de la zona |
+| `ns1.sevilla.pi.com` | A | `10.3.10.60` | Ubuntu Server (DNS primario) |
+| `ns2.sevilla.pi.com` | A | `192.168.1.100` | `srv-oviedo` (DNS secundario) |
+| `sw.sevilla.pi.com` | A | `10.3.10.1` | Switch Cisco 3560 (SVI VLAN 310) |
+| `proxmox.sevilla.pi.com` | A | `10.3.10.2` | Servidor Proxmox |
+| `pc-cliente.sevilla.pi.com` | A | `10.3.10.3` | Ordenador cliente |
+| `mail.sevilla.pi.com` | A | `10.3.10.100` | Servidor de correo |
+| `ws2025.sevilla.pi.com` | A | `10.3.10.99` | Windows Server 2025 |
+| `intranet.sevilla.pi.com` | CNAME | `ns1.sevilla.pi.com.` | Alias de la intranet en el DNS principal |
+
+> **Atención:** el Windows Server 2025 tiene la IP `10.3.10.100` (Práctica 4 y 5) y el enunciado pide que el MX apunte a una IP acabada en `10.99`. En la zona están al revés: `mail` → `10.3.10.100` y `ws2025` → `10.3.10.99`. Hay que cambiarlo a `mail` → `10.3.10.99` y `ws2025` → `10.3.10.100`, subir el serial y repetir las pruebas.
+
+### 3.2. Pruebas desde el cliente Linux Mint virtual
+
+Instalamos `dnsutils` en el cliente (VM 102) y consultamos directamente al primario con `dig @10.3.10.60` y `nslookup <nombre> 10.3.10.60`.
+
+**Registro A de `ws2025`:**
+
+```bash
+dig @10.3.10.60 ws2025.sevilla.pi.com A
+```
+
+<p align="center"><img src="https://raw.githubusercontent.com/AliChan-ai/Grupo-Sevilla/main/Documentacion/imagenes/p6-08-dig-ws2025.jpg" alt="dig a ws2025.sevilla.pi.com con respuesta 10.3.10.99 y flag aa" width="560" /></p>
+
+**Aquí lo que hemos hecho es consultar el registro A de `ws2025`. La respuesta es `NOERROR`, con `10.3.10.99`, y en *flags* aparece `aa` (*authoritative answer*): el servidor `10.3.10.60` responde con autoridad porque la zona es suya. El aviso `recursion requested but not available` es normal: el primario solo responde por su zona y no hace consultas recursivas.**
+
+**Nombre que no existe:**
+
+<p align="center"><img src="https://raw.githubusercontent.com/AliChan-ai/Grupo-Sevilla/main/Documentacion/imagenes/p6-09-dig-nombre-inexistente-nxdomain.jpg" alt="dig a promox.sevilla.pi.com con respuesta NXDOMAIN y el SOA en AUTHORITY" width="560" /></p>
+
+**Aquí lo que hemos hecho es consultar `promox.sevilla.pi.com` (escrito mal, sin la `x` de `proxmox`). El servidor responde `NXDOMAIN` con autoridad (`aa`) y devuelve el SOA de la zona en la sección *AUTHORITY*. Esto demuestra que el servidor distingue entre un nombre de la zona y uno que no existe.**
+
+**Alias `intranet` (CNAME):**
+
+```bash
+dig @10.3.10.60 intranet.sevilla.pi.com A
+```
+
+<p align="center"><img src="https://raw.githubusercontent.com/AliChan-ai/Grupo-Sevilla/main/Documentacion/imagenes/p6-10-dig-intranet-cname.jpg" alt="dig a intranet.sevilla.pi.com con el CNAME a ns1.sevilla.pi.com" width="560" /></p>
+
+**Aquí lo que hemos hecho es consultar `intranet`. La respuesta tiene dos registros: el `CNAME` que apunta a `ns1.sevilla.pi.com.` y el registro A de `ns1`, que el servidor añade solo porque también es de su zona.**
+
+> **Nota:** en esta captura el A de `ns1` es `10.3.10.110`, que no es la IP del primario (`10.3.10.60`). En ese momento `named` todavía tenía cargada una versión anterior de la zona. Hay que repetir esta consulta con la zona final para que devuelva `10.3.10.60`.
+
+**Registro A de `mail`, `nslookup` y registro MX:**
+
+```bash
+dig @10.3.10.60 mail.sevilla.pi.com A
+nslookup ws2025.sevilla.pi.com 10.3.10.60
+nslookup -type=MX sevilla.pi.com 10.3.10.60
+```
+
+<p align="center"><img src="https://raw.githubusercontent.com/AliChan-ai/Grupo-Sevilla/main/Documentacion/imagenes/p6-11-dig-mail-nslookup-mx.jpg" alt="dig a mail.sevilla.pi.com, nslookup de ws2025 y del registro MX" width="560" /></p>
+
+**Aquí lo que hemos hecho es comprobar el registro A de `mail` (`10.3.10.100`), repetir la consulta de `ws2025` con `nslookup` (`10.3.10.99`) y consultar el MX de la zona: `mail exchanger = 10 mail.sevilla.pi.com.`. En las tres consultas el servidor que responde es `10.3.10.60#53`.**
+
+### 3.3. Prueba desde el cliente físico
+
+<p align="center"><img src="https://raw.githubusercontent.com/AliChan-ai/Grupo-Sevilla/main/Documentacion/imagenes/p6-12-cliente-fisico-dig-ws2025.jpg" alt="Cliente físico: dig a 10.3.10.110 sin respuesta y dig a 10.3.10.60 con respuesta" width="460" /></p>
+
+**Aquí lo que hemos hecho es repetir la consulta desde el cliente físico (`direccion-sevilla-ALDA-CE`). La primera prueba, `dig @10.3.10.110`, falla con `host unreachable` porque esa IP no es la del primario. Con `dig @10.3.10.60` la respuesta es correcta: `ws2025.sevilla.pi.com` → `10.3.10.99`, con el flag `aa`.**
+
+### 3.4. Tabla de verificación de registros
+
+| Cliente | Servidor consultado | Herramienta | Nombre consultado | Tipo | Valor esperado | Valor obtenido | Resultado |
+|---|---|---|---|---|---|---|---|
+| Mint virtual | `10.3.10.60` | `dig` | `ws2025.sevilla.pi.com` | A | `10.3.10.99` | `10.3.10.99` (aa) | ✅ |
+| Mint virtual | `10.3.10.60` | `dig` | `promox.sevilla.pi.com` | A | No existe | `NXDOMAIN` (aa) | ✅ |
+| Mint virtual | `10.3.10.60` | `dig` | `intranet.sevilla.pi.com` | CNAME | `ns1.sevilla.pi.com.` → `10.3.10.60` | `ns1.sevilla.pi.com.` → `10.3.10.110` | ⚠️ Repetir |
+| Mint virtual | `10.3.10.60` | `dig` | `mail.sevilla.pi.com` | A | `10.3.10.100` | `10.3.10.100` (aa) | ✅ |
+| Mint virtual | `10.3.10.60` | `nslookup` | `ws2025.sevilla.pi.com` | A | `10.3.10.99` | `10.3.10.99` | ✅ |
+| Mint virtual | `10.3.10.60` | `nslookup` | `sevilla.pi.com` | MX | `10 mail.sevilla.pi.com.` | `10 mail.sevilla.pi.com.` | ✅ |
+| Cliente físico | `10.3.10.60` | `dig` | `ws2025.sevilla.pi.com` | A | `10.3.10.99` | `10.3.10.99` (aa) | ✅ |
+| Cliente físico | `10.3.10.110` | `dig` | `ws2025.sevilla.pi.com` | A | — | `host unreachable` | ❌ IP incorrecta |
+
+## 4. Tarea 3: Transferencia al secundario común y verificación
+
+### 4.1. Preparación de la transferencia
+
+**Restricción en el primario.** La transferencia solo se permite al secundario de Oviedo con `allow-transfer { 192.168.1.100; };` (apartado 2.3). Con `notify yes` y `also-notify` el primario avisa al secundario cada vez que sube el serial.
+
+**Conectividad entre servidores.** Antes de configurar el secundario comprobamos que desde la red de la sede se llega a `192.168.1.100`. Para ello, en el switch se añadió la ruta hacia la red de Oviedo (`192.168.1.0/24`) por el enlace `172.16.3.0/30`:
+
+```text
+interface gi0/48
+ description ENLACE-OVIEDO
+ no switchport
+ ip address 172.16.3.2 255.255.255.252
+ no shutdown
+exit
+ip route 192.168.1.0 255.255.255.0 172.16.3.1
+end
+copy running-config startup-config
+ping 172.16.3.1
+```
+
+<p align="center"><img src="https://raw.githubusercontent.com/AliChan-ai/Grupo-Sevilla/main/Documentacion/imagenes/p6-13-conectividad-oviedo-ping-ruta.jpg" alt="Ping a 192.168.1.100 con 0 % de pérdida y ruta estática hacia 192.168.1.0/24 en el switch" width="560" /></p>
+
+**Aquí lo que hemos hecho es comprobar la conectividad con el servidor de Oviedo: `ping 192.168.1.100` con 3 paquetes enviados y 3 recibidos (0 % de pérdida). En la ventana de PuTTY se ve la configuración del enlace hacia Oviedo (`172.16.3.2/30`), la ruta estática `ip route 192.168.1.0 255.255.255.0 172.16.3.1`, el guardado con `copy running-config startup-config` y el `ping 172.16.3.1` con un 100 % de éxito (5/5).**
+
+> **Nota:** en la captura el prompt del switch es `SW-BIL-3560`. En la Práctica 5 el puerto `Gi0/48` del switch de Sevilla ya tenía la IP `172.16.3.2`. Hay que confirmar en qué switch se aplicó esta ruta y, si fue en el de otra sede, añadir la captura de nuestro switch.
+
+**Alta de la zona en el secundario.** La persona responsable de `srv-oviedo` añadió nuestra zona en su `/etc/bind/named.conf.local` como **secundaria**, junto con las de las otras sedes:
+
+```conf
+//------------Sevilla--------------------
+zone "sevilla.pi.com" {
+    type secondary;
+    primaries { 10.3.10.60; };
+    file "/var/cache/bind/db.sevilla.pi.com";
+};
+```
+
+<p align="center"><img src="https://raw.githubusercontent.com/AliChan-ai/Grupo-Sevilla/main/Documentacion/imagenes/p6-14-oviedo-secundario-ip-incorrecta.jpg" alt="named.conf.local de srv-oviedo con la zona de Sevilla apuntando a 10.3.10.110" width="520" /></p>
+
+**Aquí lo que hemos hecho es revisar la configuración del secundario. Al principio la zona de Sevilla tenía `primaries { 10.3.10.110; };`, que no es la IP de nuestro primario, así que el secundario no podía pedir la copia de la zona.**
+
+<p align="center"><img src="https://raw.githubusercontent.com/AliChan-ai/Grupo-Sevilla/main/Documentacion/imagenes/p6-15-oviedo-secundario-corregido.jpg" alt="named.conf.local de srv-oviedo con la zona de Sevilla apuntando a 10.3.10.60" width="520" /></p>
+
+**Aquí lo que hemos hecho es corregir la IP del primario a `10.3.10.60`. El fichero se guarda en `/var/cache/bind/` porque es una copia que escribe el propio BIND (el usuario `bind` no tiene permiso de escritura en `/etc/bind/`).**
+
+### 4.2. Comprobación de la copia y de la actualización
+
+**Cambio en la zona.** Modificamos el fichero de zona del primario y subimos el número de serie de `2026121101` a `2026121102`, porque el secundario solo pide la zona de nuevo si el serial del primario es **mayor** que el suyo.
+
+<p align="center"><img src="https://raw.githubusercontent.com/AliChan-ai/Grupo-Sevilla/main/Documentacion/imagenes/p6-17-checkzone-errores-y-ok.jpg" alt="named-checkzone con errores de NS sin registro A y después loaded serial 2026121102 OK" width="560" /></p>
+
+**Aquí lo que hemos hecho es validar la zona después del cambio. Los primeros intentos fallan (ver incidencia 2) y, una vez corregido, `named-checkzone` carga la zona con el serial `2026121102` y responde `OK`.**
+
+Para que el cambio se aplique y se notifique al secundario:
+
+```bash
+sudo rndc reload sevilla.pi.com
+# Serial en el primario y en el secundario
+dig @10.3.10.60 sevilla.pi.com SOA +short
+dig @192.168.1.100 sevilla.pi.com SOA +norec
+# Valor del registro modificado en los dos servidores
+dig @10.3.10.60 <registro modificado>.sevilla.pi.com +short
+dig @192.168.1.100 <registro modificado>.sevilla.pi.com +short
+```
+
+> **Pendiente:** capturas del SOA consultado **directamente** al primario y al secundario **antes** del cambio (mismo serial inicial y flag `aa` en el secundario) y **después** del cambio (los dos con el serial nuevo y el valor actualizado). En el log del secundario (`journalctl -u named` en `srv-oviedo`) debería aparecer `transfer of 'sevilla.pi.com/IN' from 10.3.10.60#53: Transfer completed`.
+
+### 4.3. Validación de las cuatro zonas en el secundario
+
+Desde el cliente físico consultamos directamente al secundario el SOA de cada zona:
+
+```bash
+dig @192.168.1.100 valencia.pi.com SOA +short
+dig @192.168.1.100 bilbao.pi.com SOA +short
+dig @192.168.1.100 sevilla.pi.com SOA +short
+dig @192.168.1.100 madrid.pi.com SOA +short
+```
+
+<p align="center"><img src="https://raw.githubusercontent.com/AliChan-ai/Grupo-Sevilla/main/Documentacion/imagenes/p6-19-secundario-soa-cuatro-zonas.jpg" alt="SOA de las cuatro zonas consultado al secundario 192.168.1.100" width="620" /></p>
+
+**Aquí lo que hemos hecho es comprobar que el secundario de Oviedo tiene las cuatro zonas: responde el SOA de `valencia.pi.com`, `bilbao.pi.com`, `sevilla.pi.com` y `madrid.pi.com`, cada una con el servidor `ns1` de su sede y su número de serie.**
+
+**Tabla conjunta de validación:**
+
+| Zona | Serie en el primario | Serie en el secundario | Registro comprobado y resultado |
+|---|---|---|---|
+| `valencia.pi.com` | *Pendiente (grupo Valencia)* | `2026121105` | *Pendiente* |
+| `madrid.pi.com` | *Pendiente (grupo Madrid)* | `2026121102` | *Pendiente* |
+| `sevilla.pi.com` | *Pendiente de captura* | `2026121105` | `ws2025.sevilla.pi.com` → `10.3.10.99` (aa) ✅ |
+| `bilbao.pi.com` | *Pendiente (grupo Bilbao)* | `2026121102` | *Pendiente* |
+
+> **Nota:** el último serial de Sevilla que tenemos capturado en el primario es `2026121102`, pero el secundario devuelve `2026121105`, así que la zona se volvió a cambiar después sin guardar la captura. Hay que consultar el SOA del primario y del secundario a la vez para completar la tabla.
+
+### 4.4. Disponibilidad con el primario parado
+
+En la ventana de pruebas acordada paramos el servicio DNS del primario:
+
+```bash
+sudo systemctl stop named
+sudo systemctl status named
+```
+
+<p align="center"><img src="https://raw.githubusercontent.com/AliChan-ai/Grupo-Sevilla/main/Documentacion/imagenes/p6-20-primario-parado.jpg" alt="systemctl status named con el servicio inactive (dead)" width="520" /></p>
+
+**Aquí lo que hemos hecho es parar `named` en el primario. El estado es `inactive (dead)` y en el log se ve `shutting down`, `exiting` y `Stopped named.service`.**
+
+Con el primario parado consultamos al secundario sin recursión (`+norec`), para que la respuesta salga de su copia de la zona:
+
+```bash
+dig @192.168.1.100 ws2025.sevilla.pi.com +norec
+```
+
+<p align="center"><img src="https://raw.githubusercontent.com/AliChan-ai/Grupo-Sevilla/main/Documentacion/imagenes/p6-21-secundario-responde-primario-parado.jpg" alt="Con el primario parado, el secundario 192.168.1.100 responde ws2025 con flag aa" width="560" /></p>
+
+**Aquí lo que hemos hecho es comprobar que, con el primario parado, el secundario de Oviedo sigue respondiendo por nuestra zona: `NOERROR`, flags `qr aa`, respuesta `ws2025.sevilla.pi.com` → `10.3.10.99`, los dos NS en *AUTHORITY* y sus IP en *ADDITIONAL*. El servidor que responde es `192.168.1.100#53`.**
+
+> **Nota:** la primera consulta de la captura se hizo a `10.3.10.110`, que no es nuestro primario. Para demostrar bien que el primario está caído hay que repetirla con `dig @10.3.10.60 ws2025.sevilla.pi.com` (tiene que dar `connection refused` o `timed out`).
+
+**Restablecimiento del servicio:**
+
+```bash
+sudo systemctl start named
+sudo systemctl status named
+dig @10.3.10.60 ws2025.sevilla.pi.com
+```
+
+> **Pendiente:** captura del arranque de `named` y de la consulta al primario respondiendo otra vez con `aa`.
+
+## 5. Incidencias de la práctica 6
+
+| Nº | Incidencia | Causa | Solución |
+|---|---|---|---|
+| 1 | El secundario de Oviedo no conseguía la zona de Sevilla | En su `named.conf.local` la zona tenía `primaries { 10.3.10.110; };` | Cambiarlo por la IP real del primario, `10.3.10.60` (apartado 4.1) |
+| 2 | `named-checkzone`: `NS 'ns1.sevilla.pi.com' has no address records (A or AAAA)` y `zone not loaded due to errors` | Se copiaron en `db.sevilla.pi.com` los registros de la delegación (`ns1.sevilla`, `ns2.sevilla`) y después `ns1.sevilla.pi.com` **sin punto final**. Dentro de la zona, un nombre sin punto final se completa con el origen, así que quedaba `ns1.sevilla.sevilla.pi.com` y `ns1.sevilla.pi.com` no tenía registro A | En nuestro fichero de zona escribir `ns1` y `ns2` (relativos) o `ns1.sevilla.pi.com.` con punto final. Los registros `sevilla IN NS` y `ns1.sevilla IN A` van solo en la zona padre `pi.com` |
+| 3 | En `named.conf.local` del primario se añadió también la zona `sevilla.pi.com` como `secondary` | Se copió el bloque que corresponde al servidor de Oviedo | Ese bloque solo va en `srv-oviedo`. En el primario la zona tiene que estar una única vez, como `primary` (si se repite, `named-checkconf` da error de zona duplicada) |
+| 4 | Pruebas a `10.3.10.110` con `host unreachable` / `timed out` | La guía de la práctica usaba otra IP para el primario | Usar siempre `10.3.10.60`, que es la IP del servidor DNS |
+| 5 | La consulta de `intranet` devolvía `ns1` → `10.3.10.110` | `named` tenía cargada una versión anterior de la zona | Recargar la zona con `sudo rndc reload sevilla.pi.com` y repetir la prueba |
+
+<p align="center"><img src="https://raw.githubusercontent.com/AliChan-ai/Grupo-Sevilla/main/Documentacion/imagenes/p6-16-zona-serial-02-error-nombres.jpg" alt="Fichero de zona con ns1.sevilla.pi.com sin punto final (incidencia 2)" width="480" /></p>
+
+**Aquí se ve la incidencia 2: el serial ya es `2026121102`, pero los nombres `ns1.sevilla.pi.com` y `ns2.sevilla.pi.com` no tienen punto final, por eso BIND los convierte en `ns1.sevilla.pi.com.sevilla.pi.com`.**
+
+<p align="center"><img src="https://raw.githubusercontent.com/AliChan-ai/Grupo-Sevilla/main/Documentacion/imagenes/p6-18-incidencia-zona-duplicada.jpg" alt="named.conf.local del primario con la zona sevilla.pi.com duplicada como secondary (incidencia 3)" width="480" /></p>
+
+**Aquí se ve la incidencia 3: el bloque `type secondary` de abajo es la configuración del servidor de Oviedo y no debe estar en el primario.**
+
+> **Pendiente:** captura de `cat /etc/bind/named.conf.local` y `sudo named-checkconf` en el primario con la configuración final (una sola zona `primary`) y del fichero `db.sevilla.pi.com` final.
+
 
 
 
