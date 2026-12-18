@@ -188,6 +188,19 @@
 **Qué no he conseguido y por qué:** No he podido terminar de documentar la práctica completa porque todavía queda una parte pendiente de completar en el servidor.
 <div align="center">
 
+
+---
+
+## Semana 9
+
+**Objetivo:** Terminar la configuración de la red por VLAN porque aun daba fallos y documentar la practica 6 y empezar a documentar la practica 7 tambien hacer la bitacora semanal.
+
+**Qué he hecho:** He terminado de configurar el dhcp que asigne IPs por VLAN con ayuda de Raul, comprobando la configuración y las conexiones entre los equipos. He documentado la practica 6 explicando las capturas paso a paso. También he seguido actualizando de la bitacora semanal y he hecho capturas.
+
+**Qué he conseguido:** He terminado la configuración de red por VLAN y hemos terminado la documentacion de la practica 6 y del trello.
+
+**Qué no he conseguido y por qué:** No he terminado de documentar la practica 7 porque no esta terminada aun
+
 <img src="https://capsule-render.vercel.app/api?type=waving&color=0:5865F2,100:7B2CBF&height=110&section=footer&animation=fadeIn" width="100%" alt=""/>
 
 </div>
