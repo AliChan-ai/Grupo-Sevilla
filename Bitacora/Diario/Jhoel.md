@@ -162,6 +162,16 @@
 **Qué no he conseguido y por qué:** He conseguido el objetivo que quería.
 
 
+## Semana 9: DMZ amb OPNsens
+
+**Objetivo:** Solucionar problemas anteriores de asiganción de IPs por vlan y empezar la nueva practica 7 
+
+**Qué he hecho:** Corregir los problemas de asignación de vlan 
+
+**Qué he conseguido:** Solucionar el problema 
+
+**Qué no he conseguido y por qué:** Terminar o avanzar la nueva practica.
+
 
 
 <div align="center">
