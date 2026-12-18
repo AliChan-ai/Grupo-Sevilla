@@ -202,6 +202,31 @@
 
 **Qué no hemos conseguido y por qué:** Hemos completado la configuración y las comprobaciones de la práctica. 
 
+
+---
+
+## Semana 9: Configuración de red, DNS y preparación de la DMZ
+
+**Objetivo del grupo:** Terminar de revisar la configuración de red de Sevilla y empezar la practica 7.
+
+**Qué hemos conseguido:**
+
+- Hemos terminado de revisar la configuración de las VLAN y las direcciones IP de los diferentes equipos.
+- Hemos solucionado un problema de configuración en Netplan de Ubuntu Server. Había un archivo que interfería con la configuración de red y provocaba conflictos entre las rutas.
+- Hemos revisado los archivos de configuración de Netplan y corregido las rutas para evitar que hubiera varias puertas de enlace predeterminadas.
+- Hemos aplicado los cambios y comprobado que la configuración de red funciona correctamente.
+- Hemos seguido trabajando en la Práctica 6, documentando la configuración del servidor DNS primario de Sevilla y su comunicación con el servidor secundario de Oviedo.
+- Hemos comprobado las transferencias de las zonas DNS y que el servidor secundario puede responder a las consultas de Sevilla incluso cuando el primario está parado.
+- Hemos organizado las capturas y actualizado la documentación del proyecto en GitHub.
+- Hemos empezado a revisar la Práctica 7, relacionada con el diseño e implementación de la DMZ, analizando la configuración necesaria para separar los servicios de la red interna.
+
+**Qué no hemos conseguido y por qué:**
+
+No hemso termiando de hacer la practica 7
+
+---
+
+
 <div align="center">
 
 <img src="https://capsule-render.vercel.app/api?type=waving&color=0:5865F2,100:7B2CBF&height=110&section=footer&animation=fadeIn" width="100%" alt=""/>
