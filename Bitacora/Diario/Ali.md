@@ -131,6 +131,17 @@
 
 **Qué no he conseguido y por qué:** No he podido terminar la práctica porque me faltan fotos.
 
+---
+## Semana 9
+
+**Objetivo:** entregar la practica 6 de la fase 2
+
+**Qué he hecho:**  documentar la practica 6, recortar y subir la calidad de las imagenes, hacer el pdf.
+
+**Qué he conseguido:** terminar y entregar la primera practica de la fase 2.
+
+**Qué no he conseguido y por qué:** terminar la siguiente practica.
+
 
 
 <div align="center">
