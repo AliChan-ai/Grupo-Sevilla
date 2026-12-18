@@ -1,3 +1,4 @@
+
 <div align="center">
 
 <img src="https://capsule-render.vercel.app/api?type=waving&color=0:5865F2,100:7B2CBF&height=170&section=header&text=Bit%C3%A1cora%20semanal&fontColor=ffffff&fontSize=46&fontAlignY=36&animation=fadeIn&desc=Grupo%20Sevilla%20%C2%B7%20Proyecto%20Intermodular%20%C2%B7%202.%C2%BA%20ASIX&descSize=16&descAlignY=58" width="100%" alt="Bitácora semanal · Grupo Sevilla"/>
@@ -39,9 +40,9 @@
 
 <br><br>
 
-<img src="https://img.shields.io/badge/SEMANAS_REGISTRADAS-8-5865F2?style=flat-square" alt="Semanas registradas: 8"/>
-<img src="https://img.shields.io/badge/CONSEGUIDAS-2-2EA043?style=flat-square" alt="Conseguidas: 2"/>
-<img src="https://img.shields.io/badge/PARCIALES-6-D29922?style=flat-square" alt="Parciales: 6"/>
+<img src="https://img.shields.io/badge/SEMANAS_REGISTRADAS-9-5865F2?style=flat-square" alt="Semanas registradas: 9"/>
+<img src="https://img.shields.io/badge/CONSEGUIDAS-8-2EA043?style=flat-square" alt="Conseguidas: 8"/>
+<img src="https://img.shields.io/badge/PARCIALES-1-D29922?style=flat-square" alt="Parciales: 1"/>
 
 <img src="https://capsule-render.vercel.app/api?type=rect&color=0:5865F2,100:7B2CBF&height=3&animation=twinkling" width="100%" alt=""/>
 
@@ -51,7 +52,7 @@
 
 <div align="center">
 
-<img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=500&size=15&duration=2800&pause=900&color=3A86FF&center=true&vCenter=true&width=620&height=30&lines=Ocho+semanas+de+trabajo+en+equipo;Objetivo+%C2%B7+Avance+%C2%B7+Estado" alt="Ocho semanas de trabajo en equipo"/>
+<img src="https://readme-typing-svg.demolab.com?font=JetBrains+Mono&weight=500&size=15&duration=2800&pause=900&color=3A86FF&center=true&vCenter=true&width=620&height=30&lines=Nueve+semanas+de+trabajo+en+equipo;Objetivo+%C2%B7+Avance+%C2%B7+Estado" alt="Nueve semanas de trabajo en equipo"/>
 
 <table width="100%">
 <tr>
@@ -62,7 +63,7 @@
 <tr>
 <td align="center"><a href="#semana-1-roles-enunciados-y-repositorio"><img src="https://img.shields.io/badge/SEMANA_1-5865F2?style=for-the-badge" alt="Semana 1"/></a></td>
 <td align="left">Roles, enunciados y repositorio</td>
-<td align="center"><img src="https://img.shields.io/badge/PARCIAL-D29922?style=for-the-badge" alt="Parcial"/></td>
+<td align="center"><img src="https://img.shields.io/badge/CONSEGUIDO-2EA043?style=for-the-badge" alt="Conseguido"/></td>
 </tr>
 <tr>
 <td align="center"><a href="#semana-2-repositorio-práctica-1-y-proxmox"><img src="https://img.shields.io/badge/SEMANA_2-7B2CBF?style=for-the-badge" alt="Semana 2"/></a></td>
@@ -72,32 +73,37 @@
 <tr>
 <td align="center"><a href="#semana-3-switch-3560-y-vlan"><img src="https://img.shields.io/badge/SEMANA_3-3A86FF?style=for-the-badge" alt="Semana 3"/></a></td>
 <td align="left">Switch 3560 y VLAN</td>
-<td align="center"><img src="https://img.shields.io/badge/PARCIAL-D29922?style=for-the-badge" alt="Parcial"/></td>
+<td align="center"><img src="https://img.shields.io/badge/CONSEGUIDO-2EA043?style=for-the-badge" alt="Conseguido"/></td>
 </tr>
 <tr>
 <td align="center"><a href="#semana-4-vlan-credenciales-y-linux-mint"><img src="https://img.shields.io/badge/SEMANA_4-5865F2?style=for-the-badge" alt="Semana 4"/></a></td>
 <td align="left">VLAN, credenciales y Linux Mint</td>
-<td align="center"><img src="https://img.shields.io/badge/PARCIAL-D29922?style=for-the-badge" alt="Parcial"/></td>
+<td align="center"><img src="https://img.shields.io/badge/CONSEGUIDO-2EA043?style=for-the-badge" alt="Conseguido"/></td>
 </tr>
 <tr>
 <td align="center"><a href="#semana-5-proxmox-ubuntu-server-y-discos"><img src="https://img.shields.io/badge/SEMANA_5-7B2CBF?style=for-the-badge" alt="Semana 5"/></a></td>
 <td align="left">Proxmox, Ubuntu Server y discos</td>
-<td align="center"><img src="https://img.shields.io/badge/PARCIAL-D29922?style=for-the-badge" alt="Parcial"/></td>
+<td align="center"><img src="https://img.shields.io/badge/CONSEGUIDO-2EA043?style=for-the-badge" alt="Conseguido"/></td>
 </tr>
 <tr>
 <td align="center"><a href="#semana-6-windows-server-y-discos"><img src="https://img.shields.io/badge/SEMANA_6-3A86FF?style=for-the-badge" alt="Semana 6"/></a></td>
 <td align="left">Windows Server y discos</td>
-<td align="center"><img src="https://img.shields.io/badge/PARCIAL-D29922?style=for-the-badge" alt="Parcial"/></td>
+<td align="center"><img src="https://img.shields.io/badge/CONSEGUIDO-2EA043?style=for-the-badge" alt="Conseguido"/></td>
 </tr>
 <tr>
 <td align="center"><a href="#semana-7-examen"><img src="https://img.shields.io/badge/SEMANA_7-5865F2?style=for-the-badge" alt="Semana 7"/></a></td>
 <td align="left">Examen</td>
-<td align="center"><img src="https://img.shields.io/badge/PARCIAL-D29922?style=for-the-badge" alt="Parcial"/></td>
+<td align="center"><img src="https://img.shields.io/badge/CONSEGUIDO-2EA043?style=for-the-badge" alt="Conseguido"/></td>
 </tr>
 <tr>
 <td align="center"><a href="#semana-8-práctica-5-conectividad-a-internet"><img src="https://img.shields.io/badge/SEMANA_8-7B2CBF?style=for-the-badge" alt="Semana 8"/></a></td>
-<td align="left">Práctica 5: conectividad a Internet</td>
+<td align="left">Configuración de red, NAT y servicios DNS</td>
 <td align="center"><img src="https://img.shields.io/badge/CONSEGUIDO-2EA043?style=for-the-badge" alt="Conseguido"/></td>
+</tr>
+<tr>
+<td align="center"><a href="#semana-9-configuración-de-red-dns-y-preparación-de-la-dmz"><img src="https://img.shields.io/badge/SEMANA_9-5865F2?style=for-the-badge" alt="Semana 9"/></a></td>
+<td align="left">Práctica 7: diseño e implementación de la DMZ</td>
+<td align="center"><img src="https://img.shields.io/badge/PARCIAL-D29922?style=for-the-badge" alt="Parcial"/></td>
 </tr>
 </table>
 
@@ -200,14 +206,13 @@
 - Hemos comprobado la comunicación entre equipos y VLAN, y el acceso a Internet desde Ubuntu y Windows Server.
 - Hemos verificado la configuración de red con comandos como `ip a`, `ip route` e `ipconfig /all`, y comprobado la conectividad mediante ping.
 
-**Qué no hemos conseguido y por qué:** Hemos completado la configuración y las comprobaciones de la práctica. 
-
+**Qué no hemos conseguido y por qué:** Hemos completado la configuración y las comprobaciones de la práctica.
 
 ---
 
 ## Semana 9: Configuración de red, DNS y preparación de la DMZ
 
-**Objetivo del grupo:** Terminar de revisar la configuración de red de Sevilla y empezar la practica 7.
+**Objetivo del grupo:** Terminar de revisar la configuración de red de Sevilla y empezar la práctica 7.
 
 **Qué hemos conseguido:**
 
@@ -222,10 +227,9 @@
 
 **Qué no hemos conseguido y por qué:**
 
-No hemso termiando de hacer la practica 7
+No hemos terminado de hacer la práctica 7.
 
 ---
-
 
 <div align="center">
 
