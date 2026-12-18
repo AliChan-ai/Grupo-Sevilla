@@ -1699,10 +1699,6 @@ dig @10.3.10.60 ws2025.sevilla.pi.com
 
 <p align="center"><img src="https://raw.githubusercontent.com/AliChan-ai/Grupo-Sevilla/main/Documentacion/imagenes/p6-18-incidencia-zona-duplicada.jpg" alt="named.conf.local del primario con la zona sevilla.pi.com duplicada como secondary (incidencia 3)" width="480" /></p>
 
-**Aquí se ve la incidencia 3: el bloque `type secondary` de abajo es la configuración del servidor de Oviedo y no debe estar en el primario.**
-
-> **Pendiente:** captura de `cat /etc/bind/named.conf.local` y `sudo named-checkconf` en el primario con la configuración final (una sola zona `primary`) y del fichero `db.sevilla.pi.com` final.
-
 
 
 
