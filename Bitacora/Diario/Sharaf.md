@@ -158,6 +158,16 @@
 **Qué he conseguido:** que todos los equipos tengan acceso a internet y que todos se comuniquen entre todos, además que el DHCP reparta las IPs correctamente y los DNS de GVA.
 
 **Qué no he conseguido y por qué**:No he conseguido que el DHCP diera las IPs correctas según cada vlan y cada IP que le correspondía. Principalmente no lo he conseguido por falta de tiempo ya que he estado más enfocado en hacer funcionar el internet.
+
+## Semana 9
+
+**Objetivo:** Crear un DNS propio con un respaldo en otra sede.
+
+**Qué he hecho:** Yo he configurado las zonas primarias y los archivos de configuración para el correcto funcionamiento del DNS. He configurado el servidor DNS de respaldo en la sede de Oviedo.
+
+**Qué he conseguido:** He conseguido que el DNS responde correctamente a todas las peticiones con los comandos nslookup y dig.Que el servidor de respaldo funcione cuando se ha caído el principal.
+
+**Qué no he conseguido y por qué**: He conseguido que parcialmente todas las comprobaciones resulten correctas y que todo vaya bien.
 <div align="center">
 
 <img src="https://capsule-render.vercel.app/api?type=waving&color=0:5865F2,100:7B2CBF&height=110&section=footer&animation=fadeIn" width="100%" alt=""/>
