@@ -157,7 +157,27 @@
 
 **Qué he conseguido:** Nada porque no estaba.
 
-**Qué no he conseguido y por qué:** 
+**Qué no he conseguido y por qué:**
+
+## Semana 9
+
+**Objetivo:** Acabar la practica  5 y la 6.
+
+**Qué he hecho:** Durante la semana hasta el jueves he ayudado a mis compañeros a acabar la practica 5 (en clases sueltas porque al no estar yo el viernes pasado habia un error de conectividad). El mismo viernes de esta semana he estado con Sharaf (el orto jefe de grupo) haciendo y configurando el Dns, hemos estado configurando las zonas..
+
+**Qué he conseguido:**  Arreglar la conectivudad de la practica 5 (aunque tengo un 0 en esa practica). Que funcionase el DNS.
+
+**Qué no he conseguido y por qué:** Acabar de redactar la practica bien.
+
+## Semana 10
+
+**Objetivo:** Acabar la practica 7.
+
+**Qué he hecho:** He ayudado a sharaf a conectar nuestra maquina al router para posteriormente entrar al servidor proxmox. He creado la maquina virtual con el opnsense para crear la DMZ ahi.
+
+**Qué he conseguido:** Conectividad al servidor proxmox y crear la maquina con el opnsense.
+
+**Qué no he conseguido y por qué:** Acabar de configurar bien el OPNsense
 <div align="center">
 
 <img src="https://capsule-render.vercel.app/api?type=waving&color=0:5865F2,100:7B2CBF&height=110&section=footer&animation=fadeIn" width="100%" alt=""/>
